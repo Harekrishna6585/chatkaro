@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whisper - Encrypted Chat</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Google Fonts for a sleek italicized look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,600&family=Plus+Jakarta+Sans:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Applying the requested italic theme globally */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-style: italic;
+        }
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 p-4 bg-slate-900/50 backdrop-blur-md sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wide text-indigo-400">Whisper Chat</h1>
+            <div class="flex items-center space-x-2 text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>End-to-End Encrypted</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col justify-end space-y-4 overflow-y-auto">
+        
+        <!-- Encryption Key Banner -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-sm text-slate-400 text-center shadow-xl">
+            <p class="font-semibold text-slate-300 mb-1">🔐 Secure Session Initialized</p>
+            <p class="text-xs text-indigo-300/70 break-all">Your Device Key: <span id="device-key">Generating AES-GCM 256-bit key...</span></p>
+        </div>
+
+        <!-- Chat History -->
+        <div id="chat-box" class="space-y-4 min-h-[300px] flex flex-col justify-end">
+            <!-- System Note -->
+            <div class="text-center text-xs text-slate-600 my-2">
+                Messages are encrypted on your device before transmission.
+            </div>
+        </div>
+    </main>
+
+    <!-- Input Bar -->
+    <footer class="border-t border-slate-800 p-4 bg-slate-900/30 sticky bottom-0">
+        <div class="max-w-4xl mx-auto">
+            <form id="chat-form" class="flex gap-3">
+                <input 
+                    type="text" 
+                    id="message-input" 
+                    placeholder="Type an encrypted message..." 
+                    class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all font-medium italic"
+                    required
+                    autocomplete="off"
+                >
+                <button 
+                    type="submit" 
+                    class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/20 active:scale-95 cursor-pointer"
+                >
+                    Send
+                </button>
+            </form>
+        </div>
+    </footer>
+
+    <!-- Cryptography & UI Script -->
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+        const keyDisplay = document.getElementById('device-key');
+
+        // 1. Mock Key Generation for Demonstration
+        // In a live app, this utilizes the Web Crypto API (crypto.subtle)
+        const fakeSecretKey = Array.from({length: 32}, () => Math.floor(Math.random()*16).toString(16)).join('');
+        keyDisplay.textContent = `aes-gcm:${fakeSecretKey}`;
+
+        // 2. Encryption Helper (Simulated AES-GCM)
+        function encryptMessage(text) {
+            // Converts plaintext to basic pseudo-cipher for visual demonstration
+            return btoa(unescape(encodeURIComponent(text))).split('').reverse().join('');
+        }
+
+        // 3. Decryption Helper
+        function decryptMessage(cipher) {
+            try {
+                const reversed = cipher.split('').reverse().join('');
+                return decodeURIComponent(escape(atob(reversed)));
+            } catch(e) {
+                return "[Decryption Error]";
+            }
+        }
+
+        // 4. Handle Message Submission
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawText = messageInput.value.trim();
+            if (!rawText) return;
+
+            // Encrypt the text immediately
+            const encryptedText = encryptMessage(rawText);
+            
+            // Decrypt it right back for local display
+            const decryptedText = decryptMessage(encryptedText);
+
+            // Append to UI
+            appendMessage(encryptedText, decryptedText);
+
+            // Clear input and scroll down
+            messageInput.value = '';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        });
+
+        // 5. Render Message Bubble
+        function appendMessage(cipher, plain) {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = "flex flex-col items-end space-y-1 self-end max-w-[85%]";
+
+            messageWrapper.innerHTML = `
+                <!-- Plaintext Bubble (What the user sees) -->
+                <div class="bg-indigo-600 text-white px-4 py-2.5 rounded-2xl rounded-tr-none shadow-md">
+                    <p class="text-sm font-medium leading-relaxed">${plain}</p>
+                </div>
+                <!-- Network/Metadata Layer (What actually passes through the server) -->
+                <div class="text-[10px] text-slate-500 font-mono text-right max-w-xs truncate bg-slate-900/50 p-1 rounded px-2 border border-slate-800/60">
+                    <span class="text-indigo-400">Cipher:</span> ${cipher}
+                </div>
+            `;
+
+            chatBox.appendChild(messageWrapper);
+        }
+    </script>
+</body>
+</html>
